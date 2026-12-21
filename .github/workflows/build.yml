@@ -1,4 +1,4 @@
-name: Build firmware
+name: Firmware and software tests
 
 on:
   push:
@@ -6,22 +6,38 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
+  esp32-build:
+    name: ESP32 firmware build
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.x"
-
       - name: Install PlatformIO
         run: python -m pip install --upgrade platformio
-
       - name: Create local build configuration
         run: cp include/config.example.h include/config.h
-
       - name: Build ESP32 firmware
-        run: pio run
+        run: pio run -e esp32dev
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: esp32-iot-environment-monitor-firmware
+          path: .pio/build/esp32dev/firmware.bin
+          if-no-files-found: error
+
+  native-tests:
+    name: Native C++ and Python tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Install PlatformIO
+        run: python -m pip install --upgrade platformio
+      - name: Run native C++ unit tests
+        run: pio test -e native
+      - name: Run simulator tests
+        run: python -m unittest discover -s tests -v
