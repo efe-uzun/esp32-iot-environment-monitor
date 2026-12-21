@@ -1,0 +1,6 @@
+.pio/
+.vscode/
+include/config.h
+*.elf
+*.bin
+.DS_Store
